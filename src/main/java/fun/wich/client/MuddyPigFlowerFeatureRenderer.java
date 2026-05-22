@@ -4,6 +4,7 @@ import fun.wich.MuddyPigFlower;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
@@ -29,7 +30,7 @@ public class MuddyPigFlowerFeatureRenderer extends FeatureRenderer<PigEntityRend
 		Identifier TEXTURE = flower.getTexture();
 		boolean bl = state.hasOutline() && state.invisible;
 		if (!state.invisible || bl) {
-			RenderLayer renderLayer = bl ? RenderLayer.getOutline(TEXTURE) : RenderLayer.getEntityCutout(TEXTURE);
+			RenderLayer renderLayer = bl ? RenderLayers.outlineNoCull(TEXTURE) : RenderLayers.entityCutoutNoCull(TEXTURE);
 			queue.getBatchingQueue(1).submitModel(this.model, state, matrices, renderLayer, light, LivingEntityRenderer.getOverlay(state, 0), -1, null, state.outlineColor, null);
 		}
 	}

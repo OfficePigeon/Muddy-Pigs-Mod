@@ -4,7 +4,7 @@ import fun.wich.MuddyPigMud;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.BabyModelPair;
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
@@ -30,6 +30,6 @@ public class MuddyPigMudFeatureRenderer extends FeatureRenderer<PigEntityRenderS
 		MuddyPigMud mud = muddyPig.MuddyPig_GetMud();
 		if (mud == MuddyPigMud.CLEAN) return;
 		PigEntityModel model = this.modelPairs.get(state.variant != null ? state.variant.modelAndTexture().model() : PigVariant.Model.NORMAL).get(state.baby);
-		queue.getBatchingQueue(1).submitModel(model, state, matrices, RenderLayer.getEntityCutout(mud.getTexture()), light, LivingEntityRenderer.getOverlay(state, 0), -1, null, state.outlineColor, null);
+		queue.getBatchingQueue(1).submitModel(model, state, matrices, RenderLayers.entityCutoutNoCull(mud.getTexture()), light, LivingEntityRenderer.getOverlay(state, 0), -1, null, state.outlineColor, null);
 	}
 }

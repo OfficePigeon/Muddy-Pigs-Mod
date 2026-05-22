@@ -48,7 +48,7 @@ public class MudCauldronBlock extends AbstractCauldronBlock {
 	@Override
 	protected VoxelShape getInsideCollisionShape(BlockState state, BlockView world, BlockPos pos, Entity entity) { return INSIDE_COLLISION_SHAPE; }
 	@Override
-	protected void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity, EntityCollisionHandler handler) {
+	protected void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity, EntityCollisionHandler handler, boolean bl) {
 		handler.addEvent(CollisionEvent.EXTINGUISH);
 		handler.addPostCallback(CollisionEvent.EXTINGUISH, MuddyPig::Mudden);
 	}
