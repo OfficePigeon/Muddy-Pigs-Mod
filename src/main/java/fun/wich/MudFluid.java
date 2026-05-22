@@ -1,82 +1,82 @@
 package fun.wich;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.FluidBlock;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.entity.CollisionEvent;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityCollisionHandler;
-import net.minecraft.fluid.FlowableFluid;
-import net.minecraft.fluid.Fluid;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.item.Item;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.registry.tag.FluidTags;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.state.StateManager;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldAccess;
-import net.minecraft.world.WorldView;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.InsideBlockEffectType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.material.FlowingFluid;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
 import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
 import java.util.Optional;
 
-public abstract class MudFluid extends FlowableFluid {
+public abstract class MudFluid extends FlowingFluid {
 	@Override
-	public boolean matchesType(Fluid fluid) { return fluid == getStill() || fluid == getFlowing(); }
+	public boolean isSame(@NonNull Fluid fluid) { return fluid == getSource() || fluid == getFlowing(); }
 	@Override
-	public Fluid getFlowing() { return MuddyPigsMod.FLOWING_MUD_FLUID; }
+	public @NonNull Fluid getFlowing() { return MuddyPigsMod.FLOWING_MUD_FLUID; }
 	@Override
-	public Fluid getStill() { return MuddyPigsMod.STILL_MUD_FLUID; }
+	public @NonNull Fluid getSource() { return MuddyPigsMod.STILL_MUD_FLUID; }
 	@Override
-	public Item getBucketItem() { return MuddyPigsMod.MUD_BUCKET; }
+	public @NonNull Item getBucket() { return MuddyPigsMod.MUD_BUCKET; }
 	@Override
-	protected boolean isInfinite(ServerWorld world) { return false; }
+	protected boolean canConvertToSource(@NonNull ServerLevel world) { return false; }
 	@Override
-	protected void beforeBreakingBlock(WorldAccess world, BlockPos pos, BlockState state) {
+	protected void beforeDestroyingBlock(@NonNull LevelAccessor world, @NonNull BlockPos pos, BlockState state) {
 		BlockEntity blockEntity = state.hasBlockEntity() ? world.getBlockEntity(pos) : null;
-		Block.dropStacks(state, world, pos, blockEntity);
+		Block.dropResources(state, world, pos, blockEntity);
 	}
 	@Override
-	protected void onEntityCollision(World world, BlockPos pos, Entity entity, EntityCollisionHandler handler) {
-		handler.addEvent(CollisionEvent.EXTINGUISH);
-		handler.addPostCallback(CollisionEvent.EXTINGUISH, MuddyPig::Mudden);
+	protected void entityInside(@NonNull Level world, @NonNull BlockPos pos, @NonNull Entity entity, InsideBlockEffectApplier handler) {
+		handler.apply(InsideBlockEffectType.EXTINGUISH);
+		handler.runAfter(InsideBlockEffectType.EXTINGUISH, MuddyPig::Mudden);
 	}
 	@Override
-	protected int getMaxFlowDistance(WorldView worldIn) { return 4; }
+	protected int getSlopeFindDistance(@NonNull LevelReader worldIn) { return 4; }
 	@Override
-	protected int getLevelDecreasePerBlock(WorldView worldIn) { return 3; }
+	protected int getDropOff(@NonNull LevelReader worldIn) { return 3; }
 	@Override
-	public boolean canBeReplacedWith(FluidState state, BlockView world, BlockPos pos, Fluid fluid, Direction direction) {
-		//noinspection deprecation
-		return fluid.isIn(FluidTags.WATER) || direction == Direction.DOWN && !fluid.isIn(MuddyPigsMod.TAG_MUD);
+	public boolean canBeReplacedWith(@NonNull FluidState state, @NonNull BlockGetter world, @NonNull BlockPos pos, Fluid fluid, @NonNull Direction direction) {
+		return fluid.is(FluidTags.WATER) || direction == Direction.DOWN && !fluid.is(MuddyPigsMod.TAG_MUD);
 	}
 	@Override
-	public int getTickRate(WorldView world) { return 5; }
+	public int getTickDelay(@NonNull LevelReader world) { return 5; }
 	@Override
-	protected float getBlastResistance() { return 100; }
+	protected float getExplosionResistance() { return 100; }
 	@Override
-	protected BlockState toBlockState(FluidState state) {
-		return MuddyPigsMod.MUD_FLUID_BLOCK.getDefaultState().with(FluidBlock.LEVEL, getBlockStateLevel(state));
+	protected @NonNull BlockState createLegacyBlock(@NonNull FluidState state) {
+		return MuddyPigsMod.MUD_FLUID_BLOCK.defaultBlockState().setValue(LiquidBlock.LEVEL, getLegacyLevel(state));
 	}
 	@Override
-	public Optional<SoundEvent> getBucketFillSound() { return Optional.of(SoundEvents.ITEM_BUCKET_FILL); }
+	public @NonNull Optional<SoundEvent> getPickupSound() { return Optional.of(SoundEvents.BUCKET_FILL); }
 	@Nullable
-	public ParticleEffect getParticle() { return MuddyPigsMod.DRIPPING_MUD; }
+	public ParticleOptions getDripParticle() { return MuddyPigsMod.DRIPPING_MUD; }
 	public static class Flowing extends MudFluid {
 		@Override
-		protected void appendProperties(StateManager.Builder<Fluid, FluidState> builder) { super.appendProperties(builder); builder.add(LEVEL); }
-		public int getLevel(FluidState state) { return state.get(LEVEL); }
-		public boolean isStill(FluidState state) { return false; }
+		protected void createFluidStateDefinition(StateDefinition.@NonNull Builder<Fluid, FluidState> builder) { super.createFluidStateDefinition(builder); builder.add(LEVEL); }
+		public int getAmount(FluidState state) { return state.getValue(LEVEL); }
+		public boolean isSource(@NonNull FluidState state) { return false; }
 	}
 	public static class Still extends MudFluid {
-		public int getLevel(FluidState state) { return 8; }
-		public boolean isStill(FluidState state) { return true; }
+		public int getAmount(@NonNull FluidState state) { return 8; }
+		public boolean isSource(@NonNull FluidState state) { return true; }
 	}
 }

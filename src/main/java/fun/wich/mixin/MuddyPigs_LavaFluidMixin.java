@@ -1,17 +1,17 @@
 package fun.wich.mixin;
 
 import fun.wich.MuddyPigsMod;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.FluidBlock;
-import net.minecraft.fluid.FlowableFluid;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.fluid.LavaFluid;
-import net.minecraft.registry.tag.FluidTags;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.WorldAccess;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FlowingFluid;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.LavaFluid;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,16 +19,15 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LavaFluid.class)
-public abstract class MuddyPigs_LavaFluidMixin extends FlowableFluid {
-	@Shadow protected abstract void playExtinguishEvent(WorldAccess world, BlockPos pos);
-	@Inject(method="flow", at=@At("HEAD"), cancellable=true)
-	private void LavaFluidMixin_flow(WorldAccess world, BlockPos pos, BlockState state, Direction direction, FluidState fluidState, CallbackInfo ci) {
+public abstract class MuddyPigs_LavaFluidMixin extends FlowingFluid {
+	@Shadow protected abstract void fizz(LevelAccessor level, BlockPos pos);
+	@Inject(method="spreadTo", at=@At("HEAD"), cancellable=true)
+	private void LavaFluidMixin_flow(LevelAccessor level, BlockPos pos, BlockState state, Direction direction, FluidState target, CallbackInfo ci) {
 		if (direction == Direction.DOWN) {
-			FluidState fluidState2 = world.getFluidState(pos);
-			//noinspection deprecation
-			if (this.isIn(FluidTags.LAVA) && fluidState2.isIn(MuddyPigsMod.TAG_MUD)) {
-				if (state.getBlock() instanceof FluidBlock) world.setBlockState(pos, Blocks.DIRT.getDefaultState(), Block.NOTIFY_ALL);
-				this.playExtinguishEvent(world, pos);
+			FluidState fluidState2 = level.getFluidState(pos);
+			if (this.is(FluidTags.LAVA) && fluidState2.is(MuddyPigsMod.TAG_MUD)) {
+				if (state.getBlock() instanceof LiquidBlock) level.setBlock(pos, Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
+				this.fizz(level, pos);
 				ci.cancel();
 			}
 		}

@@ -4,58 +4,56 @@ import fun.wich.MuddyPigsMod;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
-import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
-import net.fabricmc.fabric.api.client.render.fluid.v1.SimpleFluidRenderHandler;
-import net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
-import net.minecraft.client.model.Dilation;
-import net.minecraft.client.model.TexturedModelData;
-import net.minecraft.client.particle.WaterBubbleParticle;
-import net.minecraft.client.particle.WaterSplashParticle;
-import net.minecraft.client.render.BlockRenderLayer;
-import net.minecraft.client.render.entity.model.ColdPigEntityModel;
-import net.minecraft.client.render.entity.model.EntityModelLayer;
-import net.minecraft.client.render.entity.model.PigEntityModel;
-import net.minecraft.util.Identifier;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
+import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import net.minecraft.client.color.block.BlockTintSources;
+import net.minecraft.client.model.animal.pig.BabyPigModel;
+import net.minecraft.client.model.animal.pig.ColdPigModel;
+import net.minecraft.client.model.animal.pig.PigModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.particle.BubbleParticle;
+import net.minecraft.client.particle.SplashParticle;
+import net.minecraft.client.renderer.block.FluidModel;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.resources.Identifier;
 
 @Environment(EnvType.CLIENT)
 public class MuddyPigClient implements ClientModInitializer {
 	//Mud
-	public static final EntityModelLayer MUDDY_PIG_MUD = MakeModelLayer("muddy_pig_mud");
-	public static final EntityModelLayer MUDDY_PIG_MUD_BABY = MakeModelLayer("muddy_pig_mud_baby");
-	public static final EntityModelLayer MUDDY_PIG_MUD_COLD = MakeModelLayer("muddy_pig_mud_cold");
-	public static final EntityModelLayer MUDDY_PIG_MUD_COLD_BABY = MakeModelLayer("muddy_pig_mud_cold_baby");
+	public static final ModelLayerLocation MUDDY_PIG_MUD = MakeModelLayer("muddy_pig_mud");
+	public static final ModelLayerLocation MUDDY_PIG_MUD_BABY = MakeModelLayer("muddy_pig_mud_baby");
+	public static final ModelLayerLocation MUDDY_PIG_MUD_COLD = MakeModelLayer("muddy_pig_mud_cold");
 	//Flower
-	public static final EntityModelLayer MUDDY_PIG_FLOWER = MakeModelLayer("muddy_pig_flower");
-	private static EntityModelLayer MakeModelLayer(String id) {
-		return new EntityModelLayer(Identifier.of(MuddyPigsMod.MOD_ID, id), "main");
+	public static final ModelLayerLocation MUDDY_PIG_FLOWER = MakeModelLayer("muddy_pig_flower");
+	private static ModelLayerLocation MakeModelLayer(String id) {
+		return new ModelLayerLocation(Identifier.fromNamespaceAndPath(MuddyPigsMod.MOD_ID, id), "main");
 	}
 	@Override
 	public void onInitializeClient() {
 		//Muddy Pigs
-		TexturedModelData pigModelData = PigEntityModel.getTexturedModelData(new Dilation(0.1F));
-		EntityModelLayerRegistry.registerModelLayer(MUDDY_PIG_MUD, () -> pigModelData);
-		EntityModelLayerRegistry.registerModelLayer(MUDDY_PIG_MUD_BABY, () -> pigModelData.transform(PigEntityModel.BABY_TRANSFORMER));
-		TexturedModelData coldPigModelData = ColdPigEntityModel.getTexturedModelData(new Dilation(0.1F));
-		EntityModelLayerRegistry.registerModelLayer(MUDDY_PIG_MUD_COLD, () -> coldPigModelData);
-		EntityModelLayerRegistry.registerModelLayer(MUDDY_PIG_MUD_COLD_BABY, () -> coldPigModelData.transform(PigEntityModel.BABY_TRANSFORMER));
+		ModelLayerRegistry.registerModelLayer(MUDDY_PIG_MUD, () -> PigModel.createBodyLayer(new CubeDeformation(0.1F)));
+		ModelLayerRegistry.registerModelLayer(MUDDY_PIG_MUD_BABY, () -> BabyPigModel.createBodyLayer(new CubeDeformation(0.1F)));
+		ModelLayerRegistry.registerModelLayer(MUDDY_PIG_MUD_COLD, () -> ColdPigModel.createBodyLayer(new CubeDeformation(0.1F)));
 		//Flower
-		EntityModelLayerRegistry.registerModelLayer(MUDDY_PIG_FLOWER, MuddyPigFlowerModel::getTexturedModelData);
+		ModelLayerRegistry.registerModelLayer(MUDDY_PIG_FLOWER, MuddyPigFlowerModel::getTexturedModelData);
 		//Mud
-		ParticleFactoryRegistry PARTICLES = ParticleFactoryRegistry.getInstance();
-		PARTICLES.register(MuddyPigsMod.MUD_BUBBLE, WaterBubbleParticle.Factory::new);
-		PARTICLES.register(MuddyPigsMod.MUD_SPLASH, WaterSplashParticle.SplashFactory::new);
+		ParticleProviderRegistry PARTICLES = ParticleProviderRegistry.getInstance();
+		PARTICLES.register(MuddyPigsMod.MUD_BUBBLE, BubbleParticle.Provider::new);
+		PARTICLES.register(MuddyPigsMod.MUD_SPLASH, SplashParticle.Provider::new);
 		PARTICLES.register(MuddyPigsMod.DRIPPING_MUD, ModBlockLeakParticle.DrippingMudFactory::new);
 		PARTICLES.register(MuddyPigsMod.FALLING_MUD, ModBlockLeakParticle.FallingMudFactory::new);
 		PARTICLES.register(MuddyPigsMod.DRIPPING_DRIPSTONE_MUD, ModBlockLeakParticle.DrippingDripstoneMudFactory::new);
 		PARTICLES.register(MuddyPigsMod.FALLING_DRIPSTONE_MUD, ModBlockLeakParticle.FallingDripstoneMudFactory::new);
 		//Fluid
-		FluidRenderHandlerRegistry.INSTANCE.register(MuddyPigsMod.STILL_MUD_FLUID, MuddyPigsMod.FLOWING_MUD_FLUID,
-				new SimpleFluidRenderHandler(
-						Identifier.of(MuddyPigsMod.MOD_ID, "block/mud_still"),
-						Identifier.of(MuddyPigsMod.MOD_ID, "block/mud_flow"),
-						0x472804));
-		BlockRenderLayerMap.putFluids(BlockRenderLayer.SOLID, MuddyPigsMod.STILL_MUD_FLUID, MuddyPigsMod.FLOWING_MUD_FLUID);
+		FluidRenderingRegistry.register(MuddyPigsMod.STILL_MUD_FLUID, MuddyPigsMod.FLOWING_MUD_FLUID,
+				new FluidModel.Unbaked(
+						new Material(Identifier.fromNamespaceAndPath(MuddyPigsMod.MOD_ID, "block/mud_still")),
+						new Material(Identifier.fromNamespaceAndPath(MuddyPigsMod.MOD_ID, "block/mud_flow")),
+						new Material(Identifier.withDefaultNamespace("block/water_overlay")),
+						BlockTintSources.constant(0xFF472804)));
 	}
 }

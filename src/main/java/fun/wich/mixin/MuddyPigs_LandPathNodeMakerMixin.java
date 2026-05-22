@@ -1,19 +1,19 @@
 package fun.wich.mixin;
 
 import fun.wich.MuddyPigsMod;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.entity.ai.pathing.LandPathNodeMaker;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-@Mixin(LandPathNodeMaker.class)
+@Mixin(WalkNodeEvaluator.class)
 public class MuddyPigs_LandPathNodeMakerMixin {
-	@Redirect(method="getStart()Lnet/minecraft/entity/ai/pathing/PathNode;", at=@At(value="INVOKE", target="Lnet/minecraft/block/BlockState;isOf(Lnet/minecraft/block/Block;)Z"))
-	private boolean TreatMudAsWaterInGetStart(BlockState instance, Block block) {
-		if (block == Blocks.WATER && instance.isOf(MuddyPigsMod.MUD_FLUID_BLOCK)) return true;
-		return instance.isOf(block);
+	@Redirect(method="getStart", at=@At(value="INVOKE", target="Lnet/minecraft/world/level/block/state/BlockState;is(Ljava/lang/Object;)Z"))
+	private boolean TreatMudAsWaterInGetStart(BlockState instance, Object block) {
+		if (block == Blocks.WATER && instance.is(MuddyPigsMod.MUD_FLUID_BLOCK)) return true;
+		return instance.is((Block)block);
 	}
 }

@@ -1,6 +1,6 @@
 package fun.wich;
 
-import net.minecraft.entity.Entity;
+import net.minecraft.world.entity.Entity;
 
 public interface MuddyPig {
 	MuddyPigMud MuddyPig_GetMud();

@@ -3,125 +3,124 @@ package fun.wich.client;
 import fun.wich.MuddyPigsMod;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
-import net.minecraft.client.texture.Sprite;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.fluid.Fluid;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.fluid.Fluids;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.particle.SimpleParticleType;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import org.jspecify.annotations.NonNull;
 
 @Environment(value=EnvType.CLIENT)
-public class ModBlockLeakParticle extends BillboardParticle {
+public class ModBlockLeakParticle extends SingleQuadParticle {
 	private final Fluid fluid;
-	protected ModBlockLeakParticle(ClientWorld world, double x, double y, double z, Fluid fluid, Sprite sprite) {
+	protected ModBlockLeakParticle(ClientLevel world, double x, double y, double z, Fluid fluid, TextureAtlasSprite sprite) {
 		super(world, x, y, z, sprite);
-		this.setBoundingBoxSpacing(0.01F, 0.01F);
-		this.gravityStrength = 0.06F;
+		this.setSize(0.01f, 0.01f);
+		this.gravity = 0.06f;
 		this.fluid = fluid;
 	}
-	public BillboardParticle.RenderType getRenderType() { return RenderType.PARTICLE_ATLAS_OPAQUE; }
+	@Override
+	public SingleQuadParticle.@NonNull Layer getLayer() { return SingleQuadParticle.Layer.OPAQUE; }
 	public void tick() {
-		this.lastX = this.x;
-		this.lastY = this.y;
-		this.lastZ = this.z;
+		this.xo = this.x;
+		this.yo = this.y;
+		this.zo = this.z;
 		this.updateAge();
-		if (!this.dead) {
-			this.velocityY -= this.gravityStrength;
-			this.move(this.velocityX, this.velocityY, this.velocityZ);
-			this.updateVelocity();
-			if (!this.dead) {
-				this.velocityX *= 0.98;
-				this.velocityY *= 0.98;
-				this.velocityZ *= 0.98;
-				if (this.fluid != Fluids.EMPTY) {
-					BlockPos blockPos = BlockPos.ofFloored(this.x, this.y, this.z);
-					FluidState fluidState = this.world.getFluidState(blockPos);
-					if (fluidState.getFluid() == this.fluid && this.y < blockPos.getY() + fluidState.getHeight(this.world, blockPos)) this.markDead();
-				}
-			}
-		}
+		if (this.removed) return;
+		this.yd -= this.gravity;
+		this.move(this.xd, this.yd, this.zd);
+		this.updateVelocity();
+		if (this.removed) return;
+		this.xd *= 0.98;
+		this.yd *= 0.98;
+		this.zd *= 0.98;
+		if (this.fluid == Fluids.EMPTY) return;
+		BlockPos blockPos = BlockPos.containing(this.x, this.y, this.z);
+		FluidState fluidState = this.level.getFluidState(blockPos);
+		if (fluidState.getType() == this.fluid && this.y < blockPos.getY() + fluidState.getHeight(this.level, blockPos)) this.remove();
 	}
-	protected void updateAge() { if (this.maxAge-- <= 0) this.markDead(); }
+	protected void updateAge() { if (this.lifetime-- <= 0) this.remove(); }
 	protected void updateVelocity() { }
 	@Environment(EnvType.CLIENT)
 	protected static class Dripping extends ModBlockLeakParticle {
-		private final ParticleEffect nextParticle;
-		public Dripping(ClientWorld world, double x, double y, double z, Fluid fluid, ParticleEffect nextParticle, Sprite sprite) {
+		private final ParticleOptions nextParticle;
+		public Dripping(ClientLevel world, double x, double y, double z, Fluid fluid, ParticleOptions nextParticle, TextureAtlasSprite sprite) {
 			super(world, x, y, z, fluid, sprite);
 			this.nextParticle = nextParticle;
-			this.gravityStrength *= 0.02F;
-			this.maxAge = 40;
+			this.gravity *= 0.02F;
+			this.lifetime = 40;
 		}
 		protected void updateAge() {
-			if (this.maxAge-- <= 0) {
-				this.markDead();
-				this.world.addParticleClient(this.nextParticle, this.x, this.y, this.z, this.velocityX, this.velocityY, this.velocityZ);
+			if (this.lifetime-- <= 0) {
+				this.remove();
+				this.level.addParticle(this.nextParticle, this.x, this.y, this.z, this.xd, this.yd, this.zd);
 			}
 		}
 		protected void updateVelocity() {
-			this.velocityX *= 0.02;
-			this.velocityY *= 0.02;
-			this.velocityZ *= 0.02;
+			this.xd *= 0.02;
+			this.yd *= 0.02;
+			this.zd *= 0.02;
 		}
 	}
 	@Environment(EnvType.CLIENT)
 	protected static class ContinuousFalling extends Falling {
-		protected final ParticleEffect nextParticle;
-		public ContinuousFalling(ClientWorld world, double x, double y, double z, Fluid fluid, ParticleEffect nextParticle, Sprite sprite) {
+		protected final ParticleOptions nextParticle;
+		public ContinuousFalling(ClientLevel world, double x, double y, double z, Fluid fluid, ParticleOptions nextParticle, TextureAtlasSprite sprite) {
 			super(world, x, y, z, fluid, sprite);
 			this.nextParticle = nextParticle;
 		}
 		protected void updateVelocity() {
 			if (this.onGround) {
-				this.markDead();
-				this.world.addParticleClient(this.nextParticle, this.x, this.y, this.z, 0, 0, 0);
+				this.remove();
+				this.level.addParticle(this.nextParticle, this.x, this.y, this.z, 0, 0, 0);
 			}
 		}
 	}
 	@Environment(EnvType.CLIENT)
 	protected static class Falling extends ModBlockLeakParticle {
-		public Falling(ClientWorld clientWorld, double d, double e, double f, Fluid fluid, Sprite sprite) {
+		public Falling(ClientLevel clientWorld, double d, double e, double f, Fluid fluid, TextureAtlasSprite sprite) {
 			this(clientWorld, d, e, f, fluid, (int)((double)64.0F / (Math.random() * 0.8 + 0.2)), sprite);
 		}
-		public Falling(ClientWorld world, double x, double y, double z, Fluid fluid, int maxAge, Sprite sprite) {
+		public Falling(ClientLevel world, double x, double y, double z, Fluid fluid, int lifetime, TextureAtlasSprite sprite) {
 			super(world, x, y, z, fluid, sprite);
-			this.maxAge = maxAge;
+			this.lifetime = lifetime;
 		}
-		protected void updateVelocity() { if (this.onGround) this.markDead(); }
+		protected void updateVelocity() { if (this.onGround) this.remove(); }
 	}
 	@Environment(EnvType.CLIENT)
-	public record DrippingDripstoneMudFactory(SpriteProvider spriteProvider) implements ParticleFactory<SimpleParticleType> {
-		public Particle createParticle(SimpleParticleType simpleParticleType, ClientWorld clientWorld, double x, double y, double z, double velocityX, double velocityY, double velocityZ, Random random) {
-			ModBlockLeakParticle blockLeakParticle = new Dripping(clientWorld, x, y, z, Fluids.WATER, ParticleTypes.FALLING_DRIPSTONE_WATER, this.spriteProvider.getSprite(random));
+	public record DrippingDripstoneMudFactory(SpriteSet spriteProvider) implements ParticleProvider<SimpleParticleType> {
+		public Particle createParticle(@NonNull SimpleParticleType simpleParticleType, @NonNull ClientLevel clientWorld, double x, double y, double z, double velocityX, double velocityY, double velocityZ, @NonNull RandomSource random) {
+			ModBlockLeakParticle blockLeakParticle = new Dripping(clientWorld, x, y, z, Fluids.WATER, ParticleTypes.FALLING_DRIPSTONE_WATER, this.spriteProvider.get(random));
 			blockLeakParticle.setColor(0.25F, 0.125F, 0);
 			return blockLeakParticle;
 		}
 	}
 	@Environment(EnvType.CLIENT)
-	public record FallingDripstoneMudFactory(SpriteProvider spriteProvider) implements ParticleFactory<SimpleParticleType> {
-		public Particle createParticle(SimpleParticleType parameters, ClientWorld world, double x, double y, double z, double velocityX, double velocityY, double velocityZ, Random random) {
-			ModBlockLeakParticle blockLeakParticle = new Dripping(world, x, y, z, MuddyPigsMod.STILL_MUD_FLUID, MuddyPigsMod.FALLING_DRIPSTONE_MUD, this.spriteProvider.getSprite(random));
+	public record FallingDripstoneMudFactory(SpriteSet spriteProvider) implements ParticleProvider<SimpleParticleType> {
+		public Particle createParticle(@NonNull SimpleParticleType parameters, @NonNull ClientLevel world, double x, double y, double z, double velocityX, double velocityY, double velocityZ, @NonNull RandomSource random) {
+			ModBlockLeakParticle blockLeakParticle = new Dripping(world, x, y, z, MuddyPigsMod.STILL_MUD_FLUID, MuddyPigsMod.FALLING_DRIPSTONE_MUD, this.spriteProvider.get(random));
 			blockLeakParticle.setColor(0.25F, 0.125F, 0);
 			return blockLeakParticle;
 		}
 	}
 	@Environment(EnvType.CLIENT)
-	public record FallingMudFactory(SpriteProvider spriteProvider) implements ParticleFactory<SimpleParticleType> {
-		public Particle createParticle(SimpleParticleType parameters, ClientWorld world, double x, double y, double z, double velocityX, double velocityY, double velocityZ, Random random) {
-				ModBlockLeakParticle blockLeakParticle = new ContinuousFalling(world, x, y, z, MuddyPigsMod.STILL_MUD_FLUID, MuddyPigsMod.MUD_SPLASH, this.spriteProvider.getSprite(random));
+	public record FallingMudFactory(SpriteSet spriteProvider) implements ParticleProvider<SimpleParticleType> {
+		public Particle createParticle(@NonNull SimpleParticleType parameters, @NonNull ClientLevel world, double x, double y, double z, double velocityX, double velocityY, double velocityZ, @NonNull RandomSource random) {
+				ModBlockLeakParticle blockLeakParticle = new ContinuousFalling(world, x, y, z, MuddyPigsMod.STILL_MUD_FLUID, MuddyPigsMod.MUD_SPLASH, this.spriteProvider.get(random));
 				blockLeakParticle.setColor(0.25F, 0.125F, 0F);
 				return blockLeakParticle;
 			}
 	}
 	@Environment(EnvType.CLIENT)
-	public record DrippingMudFactory(SpriteProvider spriteProvider) implements ParticleFactory<SimpleParticleType> {
-		public Particle createParticle(SimpleParticleType parameters, ClientWorld world, double x, double y, double z, double velocityX, double velocityY, double velocityZ, Random random) {
-				ModBlockLeakParticle blockLeakParticle = new Dripping(world, x, y, z, MuddyPigsMod.STILL_MUD_FLUID, MuddyPigsMod.FALLING_MUD, this.spriteProvider.getSprite(random));
+	public record DrippingMudFactory(SpriteSet spriteProvider) implements ParticleProvider<SimpleParticleType> {
+		public Particle createParticle(@NonNull SimpleParticleType parameters, @NonNull ClientLevel world, double x, double y, double z, double velocityX, double velocityY, double velocityZ, @NonNull RandomSource random) {
+				ModBlockLeakParticle blockLeakParticle = new Dripping(world, x, y, z, MuddyPigsMod.STILL_MUD_FLUID, MuddyPigsMod.FALLING_MUD, this.spriteProvider.get(random));
 				blockLeakParticle.setColor(0.25F, 0.125F, 0F);
 				return blockLeakParticle;
 			}
