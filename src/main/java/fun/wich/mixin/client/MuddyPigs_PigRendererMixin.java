@@ -27,12 +27,12 @@ import java.util.Map;
 public abstract class MuddyPigs_PigRendererMixin extends MobRenderer<Pig, PigRenderState, PigModel> {
 	public MuddyPigs_PigRendererMixin(EntityRendererProvider.Context context, PigModel entityModel, float f) { super(context, entityModel, f); }
 	@Inject(method="<init>", at=@At("TAIL"))
-	private void MuddyPig_InjectModelFeatures(EntityRendererProvider.Context context, CallbackInfo ci) {
+	private void MuddyPig_InjectModelFeatures(final EntityRendererProvider.Context context, CallbackInfo ci) {
 		this.addLayer(new MuddyPigMudFeatureRenderer(this, MuddyPig_CreateModelPairs(context)));
 		this.addLayer(new MuddyPigFlowerFeatureRenderer(this, context.getModelSet()));
 	}
 	@Inject(method="extractRenderState(Lnet/minecraft/world/entity/animal/pig/Pig;Lnet/minecraft/client/renderer/entity/state/PigRenderState;F)V", at=@At("TAIL"))
-	private void MuddyPig_UpdateRenderState(Pig entity, PigRenderState state, float partialTicks, CallbackInfo ci) {
+	private void MuddyPig_UpdateRenderState(final Pig entity, final PigRenderState state, final float partialTicks, CallbackInfo ci) {
 		MuddyPig muddyPig = (MuddyPig)entity;
 		MuddyPig renderState = (MuddyPig)state;
 		renderState.MuddyPig_SetMud(muddyPig.MuddyPig_GetMud());

@@ -32,6 +32,6 @@ public class MuddyPigMudFeatureRenderer extends RenderLayer<PigRenderState, PigM
 		MuddyPigMud mud = muddyPig.MuddyPig_GetMud();
 		if (mud == MuddyPigMud.CLEAN) return;
 		PigModel model = this.modelPairs.get(state.variant != null ? state.variant.modelAndTexture().model() : PigVariant.ModelType.NORMAL).getModel(state.isBaby);
-		queue.order(1).submitModel(model, state, matrices, RenderTypes.entityCutout(mud.getTexture(state.isBaby)), light, LivingEntityRenderer.getOverlayCoords(state, 0), -1, null, state.outlineColor, null);
+		queue.order(1).submitModel(model, state, matrices, RenderTypes.entityCutout(mud.getTexture(state.isBaby)), light, LivingEntityRenderer.getOverlayCoords(state, 0), -1, null, state.outlineColor);
 	}
 }

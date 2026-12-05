@@ -2,6 +2,8 @@ package fun.wich.mixin;
 
 import fun.wich.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.cauldron.CauldronInteraction;
+import net.minecraft.core.cauldron.CauldronInteractions;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -66,6 +68,9 @@ public abstract class MuddyPigs_PigMixin extends Animal implements MuddyPig, She
 	}
 	@Inject(method="mobInteract", at=@At("HEAD"), cancellable=true)
 	public void MuddyPig_InteractMob(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
+		System.out.println(CauldronInteractions.EMPTY.get(new ItemStack(MuddyPigsMod.MUD_BUCKET)) != CauldronInteraction.DEFAULT);
+		System.out.println(CauldronInteractions.EMPTY.get(new ItemStack(Items.WATER_BUCKET)) != CauldronInteraction.DEFAULT);
+
 		ItemStack itemStack = player.getItemInHand(hand);
 		if (itemStack.is(Items.SHEARS) && this.readyForShearing()) {
 			if (this.level() instanceof ServerLevel serverWorld) {

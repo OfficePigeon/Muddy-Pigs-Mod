@@ -12,7 +12,7 @@
 	},
 	"has_the_recipe": {
 	  "trigger": "minecraft:recipe_unlocked",
-	  "conditions": { "recipe": "wich:mud_bucket" }
+	  "conditions": { "recipes": "wich:mud_bucket" }
 	}
   },
   "requirements": [ [ "has_bucket", "has_dirt", "has_the_recipe" ] ]

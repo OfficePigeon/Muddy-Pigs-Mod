@@ -71,7 +71,10 @@ public abstract class MudFluid extends FlowingFluid {
 	public ParticleOptions getDripParticle() { return MuddyPigsMod.DRIPPING_MUD; }
 	public static class Flowing extends MudFluid {
 		@Override
-		protected void createFluidStateDefinition(StateDefinition.@NonNull Builder<Fluid, FluidState> builder) { super.createFluidStateDefinition(builder); builder.add(LEVEL); }
+		protected void createFluidStateDefinition(StateDefinition.@NonNull Builder<Fluid, FluidState> builder) {
+			super.createFluidStateDefinition(builder);
+			builder.add(LEVEL);
+		}
 		public int getAmount(FluidState state) { return state.getValue(LEVEL); }
 		public boolean isSource(@NonNull FluidState state) { return false; }
 	}

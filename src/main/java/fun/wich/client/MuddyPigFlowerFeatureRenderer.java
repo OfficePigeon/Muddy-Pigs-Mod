@@ -33,7 +33,7 @@ public class MuddyPigFlowerFeatureRenderer extends RenderLayer<PigRenderState, P
 		boolean bl = state.appearsGlowing() && state.isInvisible;
 		if (!state.isInvisible || bl) {
 			RenderType renderLayer = bl ? RenderTypes.outline(TEXTURE) : RenderTypes.entityCutout(TEXTURE);
-			queue.order(1).submitModel(this.model, state, matrices, renderLayer, light, LivingEntityRenderer.getOverlayCoords(state, 0), -1, null, state.outlineColor, null);
+			queue.order(1).submitModel(this.model, state, matrices, renderLayer, light, LivingEntityRenderer.getOverlayCoords(state, 0), -1, null, state.outlineColor);
 		}
 	}
 }

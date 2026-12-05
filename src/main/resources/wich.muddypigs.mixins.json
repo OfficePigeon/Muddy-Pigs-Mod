@@ -3,15 +3,11 @@
   "package": "fun.wich.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "CauldronInteractionDispatcherAccessor",
-    "CauldronInteractionsInvoker",
     "MuddyPigs_CauldronBlockMixin",
     "MuddyPigs_CrafterBlockMixin",
     "MuddyPigs_CraftingResultSlotMixin",
     "MuddyPigs_EntityMixin",
-    "MuddyPigs_LandPathNodeMakerMixin",
     "MuddyPigs_LavaFluidMixin",
-    "MuddyPigs_MobNavigationMixin",
     "MuddyPigs_PigMixin",
     "MuddyPigs_PointedDripstoneBlockMixin"
   ],

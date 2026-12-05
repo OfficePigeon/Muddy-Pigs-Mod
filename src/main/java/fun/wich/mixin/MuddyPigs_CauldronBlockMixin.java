@@ -16,11 +16,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(CauldronBlock.class)
 public class MuddyPigs_CauldronBlockMixin {
 	@Inject(method="receiveStalactiteDrip", at=@At("HEAD"), cancellable=true)
-	private void FillFromDripstone(BlockState state, Level level, BlockPos pos, Fluid fluid, CallbackInfo ci) {
+	private void MuddyPigs_FillFromDripstone(BlockState state, Level level, BlockPos pos, Fluid fluid, CallbackInfo ci) {
 		if (fluid != MuddyPigsMod.STILL_MUD_FLUID) return;
-		level.setBlockAndUpdate(pos, MuddyPigsMod.MUD_CAULDRON.defaultBlockState());
+		BlockState newState = MuddyPigsMod.MUD_CAULDRON.defaultBlockState();
+		level.setBlockAndUpdate(pos, newState);
+		level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(newState));
 		level.levelEvent(LevelEvent.SOUND_DRIP_WATER_INTO_CAULDRON, pos, 0);
-		level.gameEvent(null, GameEvent.FLUID_PLACE, pos);
 		ci.cancel();
 	}
 }

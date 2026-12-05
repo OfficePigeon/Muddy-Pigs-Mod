@@ -17,12 +17,13 @@
 		"main": [ "fun.wich.MuddyPigsMod" ],
 		"client": [ "fun.wich.client.MuddyPigClient" ]
 	},
+	"accessWidener": "muddypigsmod.classtweaker",
 	"mixins": [
 		"wich.muddypigs.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=0.18.4",
-		"minecraft": ">=26.2",
+		"minecraft": ">=26.3",
 		"java": ">=25",
 		"fabric-api": "*"
 	}
